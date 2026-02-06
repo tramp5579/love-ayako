@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Валентинка 💖</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      touch-action: manipulation; /* Отключает лишние жесты браузера */
+    }
+
+    body {
+      background: linear-gradient(135deg, #ffe6f0, #ffd1e8);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 30px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+      text-align: center;
+      position: relative;
+      width: 90%;
+      max-width: 400px;
+      animation: pop 0.6s ease;
+      z-index: 10;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    h1 { color: #ff4d88; margin-bottom: 20px; font-size: 22px; }
+
+    .buttons { display: flex; justify-content: center; gap: 15px; }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 25px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    #yesBtn { background: #ff5fa2; color: white; }
+    #sureBtn { background: #ffc1dc; color: #ff3f8e; }
+
+    /* GAME SCREEN */
+    #gameScreen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    canvas {
+      background: #fff0f6;
+      border-radius: 10px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+      border: 2px solid #ffb3d9;
+      max-height: 50vh; /* Чтобы влезло на маленькие экраны */
+    }
+
+    .score-box { color: #ff4d88; font-size: 18px; font-weight: bold; }
+
+    /* CONTROLS */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 15px;
+      width: 100%;
+    }
+
+    .ctrl-btn {
+      background: #ffc1dc;
+      color: #ff3f8e;
+      font-size: 20px;
+      padding: 15px;
+      border-radius: 15px;
+      user-select: none;
+      border: 2px solid #ff9acb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .ctrl-btn:active { background: #ff9acb; transform: scale(0.9); }
+    .wide { grid-column: span 3; background: #ff85b3; color: white; }
+
+    /* FINAL SCREEN */
+    #finalScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(255,230,240,0.98);
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+
+    #finalScreen img { max-width: 85%; border-radius: 25px; }
+
+    .firework {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: explode 1s ease-out forwards;
+      z-index: 1000;
+    }
+
+    @keyframes explode {
+      from { transform: scale(1); opacity: 1; }
+      to { transform: scale(6); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="card">
+    <h1>Будь моей валентинкой 🌹 Аяко</h1>
+    <div class="buttons">
+      <button id="yesBtn">Да 💕</button>
+      <button id="sureBtn">Конечно 😘</button>
+    </div>
+  </div>
+
+  <audio id="loadingSound" src="loading.mp3"></audio>
+  <audio id="panicSound" src="panic.mp3" loop></audio>
+  <audio id="winSound" src="game-lost.mp3"></audio>
+
+  <div id="finalScreen">
+    <h2 style="color: #ff2f7d; margin-bottom: 15px;">ПОЗДРАВЛЯЮ НЕ ЛОХ 😎🎉</h2>
+    <img src="final.jpg">
+  </div>
+
+  <script>
+    const card = document.getElementById("card");
+    const loadingSound = document.getElementById("loadingSound");
+    const panicSound = document.getElementById("panicSound");
+    const winSound = document.getElementById("winSound");
+
+    loadingSound.volume = 0.3;
+    panicSound.volume = 0.2;
+    winSound.volume = 0.4;
+
+    function fireworks() {
+      for (let i = 0; i < 30; i++) {
+        const fw = document.createElement("div");
+        fw.className = "firework";
+        fw.style.left = Math.random() * 100 + "vw";
+        fw.style.top = Math.random() * 100 + "vh";
+        fw.style.background = `hsl(${Math.random() * 360}, 100%, 70%)`;
+        document.body.appendChild(fw);
+        setTimeout(() => fw.remove(), 1000);
+      }
+    }
+
+    function finish() {
+      fireworks();
+      setTimeout(() => {
+        card.innerHTML = `<div style="font-size:24px; color:#ff3f8e;">Қотақаным сол😋🍒</div>`;
+        setTimeout(startGame, 1200);
+      }, 600);
+    }
+
+    document.getElementById("yesBtn").onclick = finish;
+    document.getElementById("sureBtn").onclick = finish;
+
+    /* GAME LOGIC */
+    let canvas, ctx, requestId;
+    let arena, player, score = 0;
+    const winScore = 60; 
+    let isGameOver = false;
+    let dropCounter = 0;
+    let lastTime = 0;
+
+    function startGame() {
+      loadingSound.play();
+      card.innerHTML = `
+        <div id="gameScreen">
+          <div class="score-box" id="scoreDisplay">Собрано: 0 / ${winScore}</div>
+          <canvas width="200" height="400"></canvas>
+          <div class="controls">
+            <div class="ctrl-btn" id="left">⬅️</div>
+            <div class="ctrl-btn" id="rotate">🔄</div>
+            <div class="ctrl-btn" id="right">➡️</div>
+            <div class="ctrl-btn wide" id="down">ВНИЗ ⬇️</div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById("gameScreen").style.display = "flex";
+      canvas = document.querySelector("canvas");
+      ctx = canvas.getContext("2d");
+      ctx.scale(20, 20);
+
+      arena = Array.from({length: 20}, () => Array(10).fill(0));
+      player = { pos: {x: 3, y: 0}, matrix: createPiece("T") };
+      
+      // Назначаем события кнопкам
+      document.getElementById("left").onclick = () => move(-1);
+      document.getElementById("right").onclick = () => move(1);
+      document.getElementById("rotate").onclick = () => { playerRotate(1); };
+      document.getElementById("down").onclick = () => playerDrop();
+
+      setTimeout(() => { if(!isGameOver) panicSound.play(); }, 1000);
+      resetPlayer();
+      update();
+    }
+
+    function createPiece(type) {
+      const p = {
+        'T': [[0, 1, 0], [1, 1, 1], [0, 0, 0]],
+        'O': [[2, 2], [2, 2]],
+        'L': [[0, 0, 3], [3, 3, 3], [0, 0, 0]],
+        'I': [[0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0]],
+        'S': [[0, 6, 6], [6, 6, 0], [0, 0, 0]],
+      };
+      return p[type] || p['T'];
+    }
+
+    function move(dir) {
+      player.pos.x += dir;
+      if (collide(arena, player)) player.pos.x -= dir;
+    }
+
+    function collide(arena, player) {
+      const [m, o] = [player.matrix, player.pos];
+      for (let y = 0; y < m.length; ++y) {
+        for (let x = 0; x < m[y].length; ++x) {
+          if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true;
+        }
+      }
+      return false;
+    }
+
+    function playerRotate(dir) {
+      const pos = player.pos.x;
+      let offset = 1;
+      const matrix = player.matrix;
+      for (let y = 0; y < matrix.length; ++y) {
+        for (let x = 0; x < y; ++x) [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+      }
+      matrix.forEach(row => row.reverse());
+      while (collide(arena, player)) {
+        player.pos.x += offset;
+        offset = -(offset + (offset > 0 ? 1 : -1));
+        if (offset > player.matrix[0].length) return; 
+      }
+    }
+
+    function playerDrop() {
+      if (isGameOver) return;
+      player.pos.y++;
+      if (collide(arena, player)) {
+        player.pos.y--;
+        merge(arena, player);
+        resetPlayer();
+        arenaSweep();
+      }
+      dropCounter = 0;
+    }
+
+    function merge(arena, player) {
+      player.matrix.forEach((row, y) => {
+        row.forEach((v, x) => { if (v !== 0) arena[y + player.pos.y][x + player.pos.x] = v; });
+      });
+    }
+
+    function resetPlayer() {
+      const p = "TOLSI";
+      player.matrix = createPiece(p[Math.floor(Math.random() * p.length)]);
+      player.pos.y = 0;
+      player.pos.x = 4;
+      if (collide(arena, player)) arena.forEach(row => row.fill(0));
+    }
+
+    function arenaSweep() {
+      outer: for (let y = arena.length - 1; y >= 0; --y) {
+        for (let x = 0; x < arena[y].length; ++x) if (arena[y][x] === 0) continue outer;
+        arena.unshift(arena.splice(y, 1)[0].fill(0));
+        score += 30;
+        document.getElementById("scoreDisplay").innerText = `Собрано: ${score} / ${winScore}`;
+        if (score >= winScore) winGame();
+        y++;
+      }
+    }
+
+    function winGame() {
+      isGameOver = true;
+      cancelAnimationFrame(requestId);
+      panicSound.pause();
+      fireworks();
+      winSound.play();
+      setTimeout(() => { document.getElementById("finalScreen").style.display = "flex"; }, 800);
+    }
+
+    function update(time = 0) {
+      if (isGameOver) return;
+      const deltaTime = time - lastTime;
+      lastTime = time;
+      dropCounter += deltaTime;
+      if (dropCounter > 800) playerDrop();
+      
+      ctx.fillStyle = "#fff0f6";
+      ctx.fillRect(0, 0, 10, 20);
+      
+      const colors = [null, "#ff4d88", "#ff9acb", "#ff6fa8", "#ff85b3", "#ff3f8e"];
+      [arena, player.matrix].forEach((m, i) => {
+        m.forEach((row, y) => {
+          row.forEach((v, x) => {
+            if (v !== 0) {
+              ctx.fillStyle = colors[v];
+              ctx.fillRect(x + (i?player.pos.x:0), y + (i?player.pos.y:0), 1, 1);
+            }
+          });
+        });
+      });
+      requestId = requestAnimationFrame(update);
+    }
+  </script>
+</body>
+</html>
