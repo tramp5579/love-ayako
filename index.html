@@ -10,7 +10,7 @@
       padding: 0;
       box-sizing: border-box;
       font-family: 'Comic Sans MS', cursive, sans-serif;
-      touch-action: manipulation; /* Отключает лишние жесты браузера */
+      touch-action: manipulation;
     }
 
     body {
@@ -24,7 +24,7 @@
 
     .card {
       background: white;
-      padding: 25px;
+      padding: 35px 40px;
       border-radius: 30px;
       box-shadow: 0 15px 35px rgba(0,0,0,0.15);
       text-align: center;
@@ -38,6 +38,23 @@
     @keyframes pop {
       from { transform: scale(0.7); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Те самые Китти по углам */
+    .kitty {
+      position: absolute;
+      width: 70px;
+      animation: floatKitty 3s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    .k1 { top: -30px; left: -30px; }
+    .k2 { top: -30px; right: -30px; }
+    .k3 { bottom: -30px; left: -30px; }
+    .k4 { bottom: -30px; right: -30px; }
+
+    @keyframes floatKitty {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
     }
 
     h1 { color: #ff4d88; margin-bottom: 20px; font-size: 22px; }
@@ -69,7 +86,7 @@
       border-radius: 10px;
       box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
       border: 2px solid #ffb3d9;
-      max-height: 50vh; /* Чтобы влезло на маленькие экраны */
+      max-height: 45vh;
     }
 
     .score-box { color: #ff4d88; font-size: 18px; font-weight: bold; }
@@ -79,7 +96,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-top: 15px;
+      margin-top: 10px;
       width: 100%;
     }
 
@@ -87,7 +104,7 @@
       background: #ffc1dc;
       color: #ff3f8e;
       font-size: 20px;
-      padding: 15px;
+      padding: 12px;
       border-radius: 15px;
       user-select: none;
       border: 2px solid #ff9acb;
@@ -97,7 +114,7 @@
     }
 
     .ctrl-btn:active { background: #ff9acb; transform: scale(0.9); }
-    .wide { grid-column: span 3; background: #ff85b3; color: white; }
+    .wide { grid-column: span 3; background: #ff85b3; color: white; padding: 10px; }
 
     /* FINAL SCREEN */
     #finalScreen {
@@ -109,9 +126,10 @@
       justify-content: center;
       align-items: center;
       z-index: 9999;
+      text-align: center;
     }
 
-    #finalScreen img { max-width: 85%; border-radius: 25px; }
+    #finalScreen img { max-width: 85%; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
 
     .firework {
       position: fixed;
@@ -132,6 +150,11 @@
 <body>
 
   <div class="card" id="card">
+    <img src="kitty.png" class="kitty k1">
+    <img src="kitty.png" class="kitty k2">
+    <img src="kitty.png" class="kitty k3">
+    <img src="kitty.png" class="kitty k4">
+
     <h1>Будь моей валентинкой 🌹 Аяко</h1>
     <div class="buttons">
       <button id="yesBtn">Да 💕</button>
@@ -144,7 +167,7 @@
   <audio id="winSound" src="game-lost.mp3"></audio>
 
   <div id="finalScreen">
-    <h2 style="color: #ff2f7d; margin-bottom: 15px;">ПОЗДРАВЛЯЮ НЕ ЛОХ 😎🎉</h2>
+    <h2 style="color: #ff2f7d; margin-bottom: 15px; font-size: 30px;">ПОЗДРАВЛЯЮ НЕ ЛОХ 😎🎉</h2>
     <img src="final.jpg">
   </div>
 
@@ -154,8 +177,9 @@
     const panicSound = document.getElementById("panicSound");
     const winSound = document.getElementById("winSound");
 
+    // Громкость и паузы
     loadingSound.volume = 0.3;
-    panicSound.volume = 0.2;
+    panicSound.volume = 0.15;
     winSound.volume = 0.4;
 
     function fireworks() {
@@ -173,15 +197,15 @@
     function finish() {
       fireworks();
       setTimeout(() => {
-        card.innerHTML = `<div style="font-size:24px; color:#ff3f8e;">Қотақаным сол😋🍒</div>`;
-        setTimeout(startGame, 1200);
+        card.innerHTML = `<div style="font-size:26px; color:#ff3f8e; padding: 20px;">Қотақаным сол😋🍒</div>`;
+        setTimeout(startGame, 1500);
       }, 600);
     }
 
     document.getElementById("yesBtn").onclick = finish;
     document.getElementById("sureBtn").onclick = finish;
 
-    /* GAME LOGIC */
+    /* ТЕТРИС МОБИЛЬНЫЙ */
     let canvas, ctx, requestId;
     let arena, player, score = 0;
     const winScore = 60; 
@@ -199,7 +223,7 @@
             <div class="ctrl-btn" id="left">⬅️</div>
             <div class="ctrl-btn" id="rotate">🔄</div>
             <div class="ctrl-btn" id="right">➡️</div>
-            <div class="ctrl-btn wide" id="down">ВНИЗ ⬇️</div>
+            <div class="ctrl-btn wide" id="down">БЫСТРЕЕ ⬇️</div>
           </div>
         </div>
       `;
@@ -212,13 +236,12 @@
       arena = Array.from({length: 20}, () => Array(10).fill(0));
       player = { pos: {x: 3, y: 0}, matrix: createPiece("T") };
       
-      // Назначаем события кнопкам
       document.getElementById("left").onclick = () => move(-1);
       document.getElementById("right").onclick = () => move(1);
-      document.getElementById("rotate").onclick = () => { playerRotate(1); };
+      document.getElementById("rotate").onclick = () => playerRotate();
       document.getElementById("down").onclick = () => playerDrop();
 
-      setTimeout(() => { if(!isGameOver) panicSound.play(); }, 1000);
+      setTimeout(() => { if(!isGameOver) panicSound.play(); }, 1200);
       resetPlayer();
       update();
     }
@@ -231,7 +254,7 @@
         'I': [[0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0]],
         'S': [[0, 6, 6], [6, 6, 0], [0, 0, 0]],
       };
-      return p[type] || p['T'];
+      return p[type];
     }
 
     function move(dir) {
@@ -249,7 +272,7 @@
       return false;
     }
 
-    function playerRotate(dir) {
+    function playerRotate() {
       const pos = player.pos.x;
       let offset = 1;
       const matrix = player.matrix;
@@ -287,7 +310,7 @@
       player.matrix = createPiece(p[Math.floor(Math.random() * p.length)]);
       player.pos.y = 0;
       player.pos.x = 4;
-      if (collide(arena, player)) arena.forEach(row => row.fill(0));
+      if (collide(arena, player)) { arena.forEach(row => row.fill(0)); score = 0; }
     }
 
     function arenaSweep() {
@@ -315,7 +338,7 @@
       const deltaTime = time - lastTime;
       lastTime = time;
       dropCounter += deltaTime;
-      if (dropCounter > 800) playerDrop();
+      if (dropCounter > 850) playerDrop();
       
       ctx.fillStyle = "#fff0f6";
       ctx.fillRect(0, 0, 10, 20);
